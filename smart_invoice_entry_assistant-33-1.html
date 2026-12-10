@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Invoice Entry Assistant</title>
+<style>
+:root{--navy:#172b4d;--blue:#2563eb;--pale:#eff6ff;--bg:#f4f7fb;--ink:#172033;--muted:#68758a;--line:#e3e9f2;--green:#15803d;--red:#b91c1c}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:white;padding:17px 24px;display:flex;align-items:center;justify-content:space-between;gap:15px;position:sticky;top:0;z-index:5}
+.brand{font-size:19px;font-weight:800;letter-spacing:.2px}.brand small{display:block;font-size:11px;color:#c7d7ef;font-weight:500;margin-top:4px}
+header span{font-size:12px;color:#d8e4f5}
+.layout{display:flex;min-height:calc(100vh - 65px)}aside{width:225px;background:white;border-right:1px solid var(--line);padding:18px 12px;flex-shrink:0}
+.nav{width:100%;border:0;background:transparent;text-align:left;padding:12px 13px;border-radius:9px;margin:3px 0;color:#44516a;font-size:14px;cursor:pointer}
+.nav:hover,.nav.active{background:var(--pale);color:var(--blue);font-weight:700}
+main{padding:26px;width:100%;max-width:1500px;margin:auto}.page{display:none}.page.active{display:block}
+h1{font-size:25px;margin:0 0 7px}h2{font-size:17px;margin:0 0 15px}.sub{color:var(--muted);font-size:13px;margin-bottom:22px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:14px;margin:20px 0}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:0 2px 8px #1b315008}
+.metric{font-size:26px;font-weight:800;margin-top:9px}.metric-label{font-size:12px;color:var(--muted)}
+.panel{margin:15px 0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+label{display:block;font-size:12px;font-weight:700;color:#526078;margin:11px 0 5px}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #d8e0ec;border-radius:8px;background:white;font:14px Arial;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:var(--blue)}
+button,.btn{border:0;border-radius:8px;background:var(--blue);color:white;padding:10px 14px;font-weight:700;cursor:pointer;font-size:13px}
+button.secondary{background:#eaf0f8;color:#34435d}button.danger{background:#fee2e2;color:#991b1b}button.success{background:var(--green)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:600px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line)}th{color:#64748b;background:#f8fafc;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+.tablewrap{overflow:auto}.pill{display:inline-block;padding:4px 8px;border-radius:30px;background:#e0f2fe;color:#075985;font-size:11px;font-weight:700}.pill.ok{background:#dcfce7;color:#166534}.pill.warn{background:#fef3c7;color:#92400e}
+.drop{border:2px dashed #b7c7dc;border-radius:12px;text-align:center;padding:24px;background:#f8fbff;color:#5d6b82}
+.drop input{max-width:330px;margin:10px auto;border:0}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.total{font-size:20px;font-weight:800}
+.rowhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.toast{position:fixed;bottom:20px;right:20px;background:#172b4d;color:white;padding:12px 17px;border-radius:9px;display:none;z-index:10;box-shadow:0 6px 20px #0002}
+.preview{max-width:100%;max-height:260px;display:block;margin:12px auto;border-radius:8px}
+.empty{color:var(--muted);font-size:13px;padding:18px;text-align:center}
+footer{color:#8792a4;font-size:11px;text-align:center;padding:22px}
+@media(max-width:850px){.layout{display:block}aside{width:100%;display:flex;overflow:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}.nav{white-space:nowrap;width:auto}.cards{grid-template-columns:repeat(2,1fr)}main{padding:16px}.grid2{grid-template-columns:1fr}}
+@media(max-width:460px){.cards{grid-template-columns:1fr 1fr}.metric{font-size:21px}}
+</style>
+</head>
+<body>
+<header><div class="brand">▣ Smart Invoice Entry Assistant<small>PURCHASE MANAGEMENT SYSTEM</small></div><span id="today"></span></header>
+<div class="layout">
+<aside>
+<button class="nav active" data-page="dashboard">▦ &nbsp; Dashboard</button>
+<button class="nav" data-page="newinvoice">＋ &nbsp; Upload / New Invoice</button>
+<button class="nav" data-page="invoices">▤ &nbsp; Invoice History</button>
+<button class="nav" data-page="products">▣ &nbsp; Products</button>
+<button class="nav" data-page="suppliers">♙ &nbsp; Suppliers</button>
+<button class="nav" data-page="converter">⇄ &nbsp; Quantity Converter</button>
+<button class="nav" data-page="reports">▥ &nbsp; Reports</button>
+</aside>
+<main>
+<section id="dashboard" class="page active">
+<h1>Dashboard</h1><div class="sub">Overview of your purchase entries and inventory records.</div>
+<div class="cards">
+<div class="card"><div class="metric-label">Total invoices</div><div class="metric" id="mInvoices">0</div></div>
+<div class="card"><div class="metric-label">Verified invoices</div><div class="metric" id="mVerified">0</div></div>
+<div class="card"><div class="metric-label">Products</div><div class="metric" id="mProducts">0</div></div>
+<div class="card"><div class="metric-label">Purchase value</div><div class="metric" id="mValue">₹0.00</div></div>
+</div>
+<div class="panel"><div class="rowhead"><h2>Recent invoices</h2><button onclick="showPage('newinvoice')">＋ New invoice</button></div><div class="tablewrap" id="recent"></div></div>
+<div class="panel"><h2>How it works</h2><div class="grid2"><div>1. Upload or select a supplier bill.</div><div>2. Enter or check extracted bill details.</div><div>3. Convert boxes or cases into pieces.</div><div>4. Verify entries and save the purchase record.</div></div></div>
+</section>
+
+<section id="newinvoice" class="page">
+<h1>Upload / New Invoice</h1><div class="sub">Attach a supplier bill, enter its details, then verify before saving.</div>
+<div class="panel">
+<h2>1. Supplier bill</h2>
+<div class="drop">Drop a bill file here or choose a file<br><input id="billFile" type="file" accept="image/*,.pdf"><div class="note">Image or PDF. The file is previewed for reference; details must be checked and entered by a person.</div><div id="filePreview"></div></div>
+<div class="grid2">
+<div><label>Supplier name</label><input id="supplierName" list="supplierOptions" placeholder="e.g. ABC Wholesale"><datalist id="supplierOptions"></datalist></div>
+<div><label>Invoice number</label><input id="invoiceNo" placeholder="e.g. INV-1025"></div>
+<div><label>Invoice date</label><input id="invoiceDate" type="date"></div>
+<div><label>Notes</label><input id="invoiceNotes" placeholder="Optional notes"></div>
+</div>
+</div>
+<div class="panel">
+<div class="rowhead"><h2>2. Purchase items</h2><button class="secondary" onclick="addItemRow()">＋ Add item</button></div>
+<div class="tablewrap"><table id="entryTable"><thead><tr><th>Product</th><th>Pack type</th><th>Qty packs</th><th>Pieces / pack</th><th>Total pieces</th><th>Unit price (₹)</th><th>MRP (₹)</th><th>GST %</th><th></th></tr></thead><tbody id="entryRows"></tbody></table></div>
+<div class="rowhead" style="margin-top:14px"><span class="note">Total pieces and line amounts are calculated automatically.</span><div class="total" id="invoiceTotal">Total: ₹0.00</div></div>
+<div class="actions"><button onclick="addItemRow()">＋ Add another item</button><button class="success" onclick="saveInvoice()">Save as unverified</button><button class="secondary" onclick="clearInvoice()">Clear form</button></div>
+</div>
+</section>
+
+<section id="invoices" class="page">
+<h1>Invoice History</h1><div class="sub">Search, review, verify or remove saved purchase invoices.</div>
+<div class="panel"><label>Search invoices</label><input id="invoiceSearch" placeholder="Search supplier or invoice number..." oninput="renderInvoices()"><div class="tablewrap" id="invoiceTable"></div></div>
+</section>
+
+<section id="products" class="page">
+<h1>Product Management</h1><div class="sub">Save product names and packaging information for repeat entries.</div>
+<div class="panel"><h2>Add / update product</h2><div class="grid2"><div><label>Product name</label><input id="pName" placeholder="Coco Soda"></div><div><label>Pieces per pack</label><input id="pPack" type="number" min="1" value="24"></div><div><label>Default pack type</label><select id="pType"><option>Case</option><option>Box</option><option>Packet</option><option>Carton</option><option>Other</option></select></div><div><label>Default MRP (₹)</label><input id="pMrp" type="number" min="0" step=".01" placeholder="20"></div></div><div class="actions"><button onclick="saveProduct()">Save product</button></div></div>
+<div class="panel"><h2>Saved products</h2><div class="tablewrap" id="productTable"></div></div>
+</section>
+
+<section id="suppliers" class="page">
+<h1>Supplier Management</h1><div class="sub">Maintain a simple list of your bill suppliers.</div>
+<div class="panel"><h2>Add supplier</h2><div class="grid2"><div><label>Supplier name</label><input id="sName" placeholder="ABC Wholesale"></div><div><label>Phone / contact (optional)</label><input id="sPhone" placeholder="Contact number"></div></div><div class="actions"><button onclick="saveSupplier()">Save supplier</button></div></div>
+<div class="panel"><h2>Suppliers</h2><div class="tablewrap" id="supplierTable"></div></div>
+</section>
+
+<section id="converter" class="page">
+<h1>Quantity Converter</h1><div class="sub">Convert cases, boxes or other packs into individual pieces.</div>
+<div class="panel"><div class="grid2"><div><label>Product</label><select id="cProduct" onchange="loadPackInfo()"><option value="">Choose a product</option></select></div><div><label>Pack type</label><input id="cType" value="Case"></div><div><label>Number of packs</label><input id="cQty" type="number" min="0" value="4" oninput="calculateConversion()"></div><div><label>Pieces per pack</label><input id="cPieces" type="number" min="1" value="24" oninput="calculateConversion()"></div></div><div class="panel" style="background:#eff6ff;margin-top:18px"><div class="metric-label">CALCULATED TOTAL QUANTITY</div><div class="metric" id="cResult">96 pieces</div><div class="note" id="cFormula">4 packs × 24 pieces per pack = 96 pieces</div></div><div class="actions"><button onclick="calculateConversion()">Calculate quantity</button></div></div>
+</section>
+
+<section id="reports" class="page">
+<h1>Reports</h1><div class="sub">Review saved purchase entries and export your records.</div>
+<div class="cards"><div class="card"><div class="metric-label">Total items purchased</div><div class="metric" id="rPieces">0</div></div><div class="card"><div class="metric-label">Unverified invoices</div><div class="metric" id="rPending">0</div></div></div>
+<div class="panel"><div class="rowhead"><h2>Purchase summary</h2><button onclick="exportCSV()">Export invoices CSV</button></div><div class="tablewrap" id="reportTable"></div><p class="note">CSV export contains saved invoice and item summary data. Keep a separate backup of your browser data.</p></div>
+</section>
+<footer>Smart Invoice Entry Assistant • Prototype application • Verify all supplier bill details before approval.</footer>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const KEY='smartInvoiceAssistant_v1';
+let db=JSON.parse(localStorage.getItem(KEY)||'null')||{invoices:[],products:[],suppliers:[]};
+let attachedFileName='';
+function persist(){localStorage.setItem(KEY,JSON.stringify(db));refreshAll()}
+function money(n){return '₹'+Number(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.style.display='block';setTimeout(()=>t.style.display='none',2400)}
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.page===id));if(id==='newinvoice')refreshSupplierOptions();if(id==='converter')refreshConverterProducts();if(id==='invoices')renderInvoices();if(id==='reports')renderReports()}
+document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+document.getElementById('today').textContent=new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+document.getElementById('invoiceDate').value=new Date().toISOString().slice(0,10);
+document.getElementById('billFile').addEventListener('change',e=>{let f=e.target.files[0];let box=document.getElementById('filePreview');box.innerHTML='';attachedFileName=f?f.name:'';if(!f)return;let p=document.createElement('div');p.className='note';p.textContent='Selected file: '+f.name+' ('+Math.round(f.size/1024)+' KB)';box.appendChild(p);if(f.type.startsWith('image/')){let img=document.createElement('img');img.className='preview';img.src=URL.createObjectURL(f);box.appendChild(img)}});
+function addItemRow(item={}){let tr=document.createElement('tr');tr.innerHTML=`<td><input class="it-name" list="productOptions" placeholder="Product name" value="${esc(item.name||'')}" style="min-width:125px"></td><td><select class="it-type"><option ${item.type==='Case'?'selected':''}>Case</option><option ${item.type==='Box'?'selected':''}>Box</option><option ${item.type==='Packet'?'selected':''}>Packet</option><option ${item.type==='Carton'?'selected':''}>Carton</option><option ${item.type==='Other'?'selected':''}>Other</option></select></td><td><input class="it-qty" type="number" min="0" step="1" value="${item.qty??1}" style="width:75px"></td><td><input class="it-pack" type="number" min="1" value="${item.pack??1}" style="width:75px"></td><td class="it-total">1</td><td><input class="it-price" type="number" min="0" step=".01" value="${item.price??0}" style="width:90px"></td><td><input class="it-mrp" type="number" min="0" step=".01" value="${item.mrp??0}" style="width:85px"></td><td><input class="it-gst" type="number" min="0" max="100" step=".01" value="${item.gst??0}" style="width:65px"></td><td><button class="danger" onclick="this.closest('tr').remove();updateEntryTotals()">×</button></td>`;document.getElementById('entryRows').appendChild(tr);tr.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',()=>{if(el.classList.contains('it-name'))autofillProduct(tr);updateEntryTotals()}));tr.querySelector('.it-name').addEventListener('change',()=>autofillProduct(tr));updateEntryTotals()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function autofillProduct(tr){let p=db.products.find(x=>x.name.toLowerCase()===tr.querySelector('.it-name').value.trim().toLowerCase());if(p){tr.querySelector('.it-pack').value=p.pack;tr.querySelector('.it-type').value=p.type;tr.querySelector('.it-mrp').value=p.mrp||0;updateEntryTotals()}}
+function getRows(){return [...document.querySelectorAll('#entryRows tr')].map(tr=>({name:tr.querySelector('.it-name').value.trim(),type:tr.querySelector('.it-type').value,qty:+tr.querySelector('.it-qty').value,pack:+tr.querySelector('.it-pack').value, total:+tr.querySelector('.it-qty').value*+tr.querySelector('.it-pack').value,price:+tr.querySelector('.it-price').value,mrp:+tr.querySelector('.it-mrp').value,gst:+tr.querySelector('.it-gst').value}))}
+function updateEntryTotals(){let total=0;document.querySelectorAll('#entryRows tr').forEach(tr=>{let q=+tr.querySelector('.it-qty').value||0,p=+tr.querySelector('.it-pack').value||0,price=+tr.querySelector('.it-price').value||0,gst=+tr.querySelector('.it-gst').value||0;tr.querySelector('.it-total').textContent=q*p;total+=q*price*(1+gst/100)});document.getElementById('invoiceTotal').textContent='Total: '+money(total)}
+function clearInvoice(){document.getElementById('supplierName').value='';document.getElementById('invoiceNo').value='';document.getElementById('invoiceNotes').value='';document.getElementById('entryRows').innerHTML='';document.getElementById('billFile').value='';document.getElementById('filePreview').innerHTML='';attachedFileName='';addItemRow();document.getElementById('invoiceDate').value=new Date().toISOString().slice(0,10)}
+function saveInvoice(){let supplier=document.getElementById('supplierName').value.trim(),no=document.getElementById('invoiceNo').value.trim(),items=getRows();if(!supplier||!no){toast('Enter supplier name and invoice number.');return}if(!items.length||items.some(x=>!x.name||x.qty<0||x.pack<1||x.price<0||x.gst<0||x.gst>100)){toast('Check each item: name, quantity, pack size, price and GST.');return}if(db.invoices.some(x=>x.no.toLowerCase()===no.toLowerCase()&&x.supplier.toLowerCase()===supplier.toLowerCase())){toast('This invoice number already exists for this supplier.');return}let subtotal=items.reduce((s,x)=>s+x.qty*x.price*(1+x.gst/100),0);db.invoices.unshift({id:Date.now(),supplier,no,date:document.getElementById('invoiceDate').value,notes:document.getElementById('invoiceNotes').value,file:attachedFileName,items,total:subtotal,status:'Unverified'});persist();toast('Invoice saved. Verify it in Invoice History.');clearInvoice();showPage('invoices')}
+function verifyInvoice(id){let inv=db.invoices.find(x=>x.id===id);if(!inv)return;let problems=inv.items.some(x=>!x.name||x.qty<0||x.pack<1||x.price<0||x.gst<0||x.gst>100);if(problems){toast('Cannot verify: correct invalid item details first.');return}if(confirm('Have you checked the supplier bill and all item quantities, prices and GST?')){inv.status='Verified';persist();toast('Invoice marked verified.')}}
+function deleteInvoice(id){if(confirm('Delete this invoice permanently from this browser?')){db.invoices=db.invoices.filter(x=>x.id!==id);persist()}}
+function renderInvoices(){let q=(document.getElementById('invoiceSearch')?.value||'').toLowerCase();let a=db.invoices.filter(x=>(x.supplier+' '+x.no).toLowerCase().includes(q));let el=document.getElementById('invoiceTable');if(!a.length){el.innerHTML='<div class="empty">No invoices found. Add your first invoice.</div>';return}el.innerHTML='<table><thead><tr><th>Date</th><th>Invoice</th><th>Supplier</th><th>Items</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+a.map(x=>`<tr><td>${esc(x.date||'')}</td><td>${esc(x.no)}</td><td>${esc(x.supplier)}</td><td>${x.items.length}</td><td>${money(x.total)}</td><td><span class="pill ${x.status==='Verified'?'ok':'warn'}">${x.status}</span></td><td>${x.status!=='Verified'?`<button class="success" onclick="verifyInvoice(${x.id})">Verify</button> `:''}<button class="danger" onclick="deleteInvoice(${x.id})">Delete</button></td></tr>`).join('')+'</tbody></table>'}
+function saveProduct(){let name=document.getElementById('pName').value.trim(),pack=+document.getElementById('pPack').value;if(!name||pack<1){toast('Enter product name and valid pack size.');return}let p={name,pack,type:document.getElementById('pType').value,mrp:+document.getElementById('pMrp').value||0};let old=db.products.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());if(old>=0)db.products[old]=p;else db.products.push(p);persist();document.getElementById('pName').value='';toast('Product saved.')}
+function deleteProduct(name){if(confirm('Remove '+name+' from product list?')){db.products=db.products.filter(x=>x.name!==name);persist()}}
+function renderProducts(){let el=document.getElementById('productTable');el.innerHTML=db.products.length?'<table><thead><tr><th>Product</th><th>Pack type</th><th>Pieces / pack</th><th>MRP</th><th></th></tr></thead><tbody>'+db.products.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.type)}</td><td>${p.pack}</td><td>${money(p.mrp)}</td><td><button class="danger" onclick="deleteProduct('${esc(p.name).replace(/'/g,"\\'")}')">Remove</button></td></tr>`).join('')+'</tbody></table>':'<div class="empty">No products saved yet.</div>'}
+function saveSupplier(){let name=document.getElementById('sName').value.trim();if(!name){toast('Enter supplier name.');return}if(!db.suppliers.some(x=>x.name.toLowerCase()===name.toLowerCase()))db.suppliers.push({name,phone:document.getElementById('sPhone').value.trim()});persist();document.getElementById('sName').value='';document.getElementById('sPhone').value='';toast('Supplier saved.')}
+function deleteSupplier(name){if(confirm('Remove supplier '+name+'?')){db.suppliers=db.suppliers.filter(x=>x.name!==name);persist()}}
+function renderSuppliers(){let el=document.getElementById('supplierTable');el.innerHTML=db.suppliers.length?'<table><thead><tr><th>Supplier</th><th>Contact</th><th></th></tr></thead><tbody>'+db.suppliers.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.phone||'—')}</td><td><button class="danger" onclick="deleteSupplier('${esc(s.name).replace(/'/g,"\\'")}')">Remove</button></td></tr>`).join('')+'</tbody></table>':'<div class="empty">No suppliers saved yet.</div>'}
+function refreshSupplierOptions(){document.getElementById('supplierOptions').innerHTML=db.suppliers.map(s=>`<option value="${esc(s.name)}">`).join('')}
+function refreshConverterProducts(){document.getElementById('cProduct').innerHTML='<option value="">Choose a product</option>'+db.products.map(p=>`<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('')}
+function loadPackInfo(){let p=db.products.find(x=>x.name===document.getElementById('cProduct').value);if(p){document.getElementById('cType').value=p.type;document.getElementById('cPieces').value=p.pack}calculateConversion()}
+function calculateConversion(){let q=+document.getElementById('cQty').value||0,p=+document.getElementById('cPieces').value||0;document.getElementById('cResult').textContent=(q*p).toLocaleString('en-IN')+' pieces';document.getElementById('cFormula').textContent=`${q} packs × ${p} pieces per pack = ${q*p} pieces`}
+function renderReports(){let pieces=db.invoices.reduce((s,i)=>s+i.items.reduce((a,x)=>a+x.total,0),0);document.getElementById('rPieces').textContent=pieces.toLocaleString('en-IN');document.getElementById('rPending').textContent=db.invoices.filter(x=>x.status!=='Verified').length;let el=document.getElementById('reportTable');el.innerHTML=db.invoices.length?'<table><thead><tr><th>Invoice</th><th>Supplier</th><th>Date</th><th>Total pieces</th><th>Purchase value</th></tr></thead><tbody>'+db.invoices.map(i=>`<tr><td>${esc(i.no)}</td><td>${esc(i.supplier)}</td><td>${esc(i.date||'')}</td><td>${i.items.reduce((s,x)=>s+x.total,0)}</td><td>${money(i.total)}</td></tr>`).join('')+'</tbody></table>':'<div class="empty">No purchase records available.</div>'}
+function exportCSV(){if(!db.invoices.length){toast('No invoices to export.');return}let rows=[['Invoice No','Date','Supplier','Product','Pack Type','Packs','Pieces Per Pack','Total Pieces','Unit Price','MRP','GST %','Line Total','Status']];db.invoices.forEach(i=>i.items.forEach(x=>rows.push([i.no,i.date,i.supplier,x.name,x.type,x.qty,x.pack,x.total,x.price,x.mrp,x.gst,(x.qty*x.price*(1+x.gst/100)).toFixed(2),i.status])));let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');let blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='smart-invoice-purchase-report.csv';a.click();URL.revokeObjectURL(url)}
+function refreshAll(){renderProducts();renderSuppliers();renderInvoices();renderReports();document.getElementById('mInvoices').textContent=db.invoices.length;document.getElementById('mVerified').textContent=db.invoices.filter(x=>x.status==='Verified').length;document.getElementById('mProducts').textContent=db.products.length;document.getElementById('mValue').textContent=money(db.invoices.reduce((s,x)=>s+x.total,0));let recent=db.invoices.slice(0,5);document.getElementById('recent').innerHTML=recent.length?'<table><thead><tr><th>Invoice</th><th>Supplier</th><th>Date</th><th>Total</th><th>Status</th></tr></thead><tbody>'+recent.map(x=>`<tr><td>${esc(x.no)}</td><td>${esc(x.supplier)}</td><td>${esc(x.date||'')}</td><td>${money(x.total)}</td><td><span class="pill ${x.status==='Verified'?'ok':'warn'}">${x.status}</span></td></tr>`).join('')+'</tbody></table>':'<div class="empty">No invoices yet. Choose “Upload / New Invoice” to get started.</div>';refreshSupplierOptions();refreshConverterProducts()}
+addItemRow();addItemRow();refreshAll();calculateConversion();
+</script>
+</body></html>
